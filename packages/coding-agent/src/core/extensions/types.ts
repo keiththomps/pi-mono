@@ -269,6 +269,15 @@ export interface ExtensionContext {
 	hasUI: boolean;
 	/** Current working directory */
 	cwd: string;
+	/**
+	 * Change the working directory for the session.
+	 *
+	 * Updates `process.cwd()`, `ctx.cwd`, the footer path display, and the
+	 * git branch watcher so they all reflect the new directory. Use this
+	 * instead of calling `process.chdir()` directly — `process.chdir()` alone
+	 * does not update the footer or git branch indicator.
+	 */
+	setCwd(path: string): void;
 	/** Session manager (read-only) */
 	sessionManager: ReadonlySessionManager;
 	/** Model registry for API key resolution */

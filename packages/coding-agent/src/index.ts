@@ -189,6 +189,7 @@ export {
 	buildSessionContext,
 	type CompactionEntry,
 	CURRENT_SESSION_VERSION,
+	type CwdChangeEntry,
 	type CustomEntry,
 	type CustomMessageEntry,
 	type FileEntry,

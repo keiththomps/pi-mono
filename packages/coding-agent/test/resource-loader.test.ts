@@ -203,7 +203,6 @@ Project skill`,
 			const runner = new ExtensionRunner(
 				extensionsResult.extensions,
 				extensionsResult.runtime,
-				cwd,
 				sessionManager,
 				modelRegistry,
 			);
@@ -552,7 +551,6 @@ export default function(pi: ExtensionAPI) {
 			const runner = new ExtensionRunner(
 				extensionsResult.extensions,
 				extensionsResult.runtime,
-				cwd,
 				sessionManager,
 				modelRegistry,
 			);

@@ -168,6 +168,8 @@ export interface ExtensionBindings {
 	commandContextActions?: ExtensionCommandContextActions;
 	shutdownHandler?: ShutdownHandler;
 	onError?: ExtensionErrorListener;
+	/** Handler called when extensions use ctx.setCwd(). Updates footer, git branch, and process.cwd(). */
+	cwdHandler?: (path: string) => void;
 }
 
 /** Options for AgentSession.prompt() */
@@ -282,6 +284,7 @@ export class AgentSession {
 	private _extensionCommandContextActions?: ExtensionCommandContextActions;
 	private _extensionShutdownHandler?: ShutdownHandler;
 	private _extensionErrorListener?: ExtensionErrorListener;
+	private _extensionCwdHandler?: (path: string) => void;
 	private _extensionErrorUnsubscriber?: () => void;
 
 	// Model registry for API key resolution
@@ -2017,6 +2020,9 @@ export class AgentSession {
 		if (bindings.onError !== undefined) {
 			this._extensionErrorListener = bindings.onError;
 		}
+		if (bindings.cwdHandler !== undefined) {
+			this._extensionCwdHandler = bindings.cwdHandler;
+		}
 
 		if (this._extensionRunner) {
 			this._applyExtensionBindings(this._extensionRunner);
@@ -2081,6 +2087,9 @@ export class AgentSession {
 	private _applyExtensionBindings(runner: ExtensionRunner): void {
 		runner.setUIContext(this._extensionUIContext);
 		runner.bindCommandContext(this._extensionCommandContextActions);
+		if (this._extensionCwdHandler) {
+			runner.setCwdHandler(this._extensionCwdHandler);
+		}
 
 		this._extensionErrorUnsubscriber?.();
 		this._extensionErrorUnsubscriber = this._extensionErrorListener
@@ -2324,7 +2333,6 @@ export class AgentSession {
 				? new ExtensionRunner(
 						extensionsResult.extensions,
 						extensionsResult.runtime,
-						this._cwd,
 						this.sessionManager,
 						this._modelRegistry,
 					)

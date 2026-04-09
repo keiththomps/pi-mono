@@ -203,7 +203,7 @@ export class ExtensionRunner {
 	private extensions: Extension[];
 	private runtime: ExtensionRuntime;
 	private uiContext: ExtensionUIContext;
-	private cwd: string;
+
 	private sessionManager: SessionManager;
 	private modelRegistry: ModelRegistry;
 	private errorListeners: Set<ExtensionErrorListener> = new Set();
@@ -222,20 +222,22 @@ export class ExtensionRunner {
 	private switchSessionHandler: SwitchSessionHandler = async () => ({ cancelled: false });
 	private reloadHandler: ReloadHandler = async () => {};
 	private shutdownHandler: ShutdownHandler = () => {};
+	private cwdHandler: (path: string) => void = (path: string) => {
+		process.chdir(path);
+		this.sessionManager.setCwd(path);
+	};
 	private shortcutDiagnostics: ResourceDiagnostic[] = [];
 	private commandDiagnostics: ResourceDiagnostic[] = [];
 
 	constructor(
 		extensions: Extension[],
 		runtime: ExtensionRuntime,
-		cwd: string,
 		sessionManager: SessionManager,
 		modelRegistry: ModelRegistry,
 	) {
 		this.extensions = extensions;
 		this.runtime = runtime;
 		this.uiContext = noOpUIContext;
-		this.cwd = cwd;
 		this.sessionManager = sessionManager;
 		this.modelRegistry = modelRegistry;
 	}
@@ -333,6 +335,11 @@ export class ExtensionRunner {
 
 	setUIContext(uiContext?: ExtensionUIContext): void {
 		this.uiContext = uiContext ?? noOpUIContext;
+	}
+
+	/** Set the handler called when extensions use ctx.setCwd(). */
+	setCwdHandler(handler: (path: string) => void): void {
+		this.cwdHandler = handler;
 	}
 
 	getUIContext(): ExtensionUIContext {
@@ -534,10 +541,14 @@ export class ExtensionRunner {
 	 */
 	createContext(): ExtensionContext {
 		const getModel = this.getModel;
+		const sessionManager = this.sessionManager;
 		return {
 			ui: this.uiContext,
 			hasUI: this.hasUI(),
-			cwd: this.cwd,
+			get cwd() {
+				return sessionManager.getCwd();
+			},
+			setCwd: (path: string) => this.cwdHandler(path),
 			sessionManager: this.sessionManager,
 			modelRegistry: this.modelRegistry,
 			get model() {

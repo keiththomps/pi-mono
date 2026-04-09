@@ -749,7 +749,19 @@ UI methods for user interaction. See [Custom UI](#custom-ui) for full details.
 
 ### ctx.cwd
 
-Current working directory.
+Current working directory. Updated by `ctx.setCwd()` calls.
+
+### ctx.setCwd(path)
+
+Change the working directory for the session. Updates `process.cwd()`, `ctx.cwd`, the footer path display, and the git branch watcher so they all reflect the new directory.
+
+Use this instead of calling `process.chdir()` directly — `process.chdir()` alone does not update the footer or git branch indicator.
+
+```typescript
+// In a custom tool that creates a worktree:
+ctx.setCwd("/path/to/worktree");
+// Footer now shows ~/path/to/worktree (branch-name)
+```
 
 ### ctx.sessionManager
 

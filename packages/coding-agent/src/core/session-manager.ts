@@ -63,6 +63,11 @@ export interface ModelChangeEntry extends SessionEntryBase {
 	modelId: string;
 }
 
+export interface CwdChangeEntry extends SessionEntryBase {
+	type: "cwd_change";
+	cwd: string;
+}
+
 export interface CompactionEntry<T = unknown> extends SessionEntryBase {
 	type: "compaction";
 	summary: string;
@@ -138,6 +143,7 @@ export type SessionEntry =
 	| SessionMessageEntry
 	| ThinkingLevelChangeEntry
 	| ModelChangeEntry
+	| CwdChangeEntry
 	| CompactionEntry
 	| BranchSummaryEntry
 	| CustomEntry
@@ -589,7 +595,8 @@ async function buildSessionInfo(filePath: string): Promise<SessionInfo | null> {
 			}
 		}
 
-		const cwd = typeof (header as SessionHeader).cwd === "string" ? (header as SessionHeader).cwd : "";
+		const latestCwdChange = [...entries].reverse().find((e) => (e as SessionEntry).type === "cwd_change") as CwdChangeEntry | undefined;
+		const cwd = latestCwdChange?.cwd ?? (typeof (header as SessionHeader).cwd === "string" ? (header as SessionHeader).cwd : "");
 		const parentSessionPath = (header as SessionHeader).parentSession;
 
 		const modified = getSessionModifiedDate(entries, header as SessionHeader, stats.mtime);
@@ -779,6 +786,24 @@ export class SessionManager {
 
 	getCwd(): string {
 		return this.cwd;
+	}
+
+	/**
+	 * Update the working directory for this session.
+	 * Persists a cwd_change entry so the new cwd is restored on resume.
+	 * Does NOT update process.cwd() — callers should do that separately.
+	 */
+	setCwd(cwd: string): void {
+		if (this.cwd === cwd) return;
+		this.cwd = cwd;
+		const entry: CwdChangeEntry = {
+			type: "cwd_change",
+			id: generateId(this.byId),
+			parentId: this.leafId,
+			timestamp: new Date().toISOString(),
+			cwd,
+		};
+		this._appendEntry(entry);
 	}
 
 	getSessionDir(): string {
@@ -1273,10 +1298,11 @@ export class SessionManager {
 	 * @param cwdOverride Optional cwd override instead of the session header cwd.
 	 */
 	static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {
-		// Extract cwd from session header if possible, otherwise use process.cwd()
+		// Extract cwd: prefer cwdOverride, then latest cwd_change entry, then session header, then process.cwd()
 		const entries = loadEntriesFromFile(path);
 		const header = entries.find((e) => e.type === "session") as SessionHeader | undefined;
-		const cwd = cwdOverride ?? header?.cwd ?? process.cwd();
+		const latestCwdChange = [...entries].reverse().find((e) => e.type === "cwd_change") as CwdChangeEntry | undefined;
+		const cwd = cwdOverride ?? latestCwdChange?.cwd ?? header?.cwd ?? process.cwd();
 		// If no sessionDir provided, derive from file's parent directory
 		const dir = sessionDir ?? resolve(path, "..");
 		return new SessionManager(cwd, dir, path, true);

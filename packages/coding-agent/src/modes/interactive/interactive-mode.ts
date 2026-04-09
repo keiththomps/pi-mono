@@ -1256,6 +1256,12 @@ export class InteractiveMode {
 			onError: (error) => {
 				this.showExtensionError(error.extensionPath, error.error, error.stack);
 			},
+			cwdHandler: (path: string) => {
+				process.chdir(path);
+				this.sessionManager.setCwd(path);
+				this.footerDataProvider.setCwd(path);
+				this.ui.requestRender();
+			},
 		});
 
 		setRegisteredThemes(this.session.resourceLoader.getThemes().themes);
@@ -1339,6 +1345,12 @@ export class InteractiveMode {
 			ui: this.createExtensionUIContext(),
 			hasUI: true,
 			cwd: this.sessionManager.getCwd(),
+			setCwd: (path: string) => {
+				process.chdir(path);
+				this.sessionManager.setCwd(path);
+				this.footerDataProvider.setCwd(path);
+				this.ui.requestRender();
+			},
 			sessionManager: this.sessionManager,
 			modelRegistry: this.session.modelRegistry,
 			model: this.session.model,
